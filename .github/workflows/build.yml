@@ -31,10 +31,10 @@ jobs:
       - name: Make IPA
         run: |
           cd ios/App/build/App.xcarchive/Products/Applications
-          mkdir Payload
+          mkdir -p Payload
           mv App.app Payload/
-          zip -r ../../../SomScript.ipa Payload
+          zip -r "$GITHUB_WORKSPACE/SomScript.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SomScript-IPA
-          path: ios/App/build/SomScript.ipa
+          path: SomScript.ipa
