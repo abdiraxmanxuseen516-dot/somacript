@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOM SCRIPT</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Arial,sans-serif; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; background:#070a10; overflow:hidden; }
+  body { display:flex; justify-content:center; align-items:center; padding:6px; }
+  .menu {
+    width:100%; max-width:920px; height:92vh; max-height:560px;
+    background:#0a0d14; border:1px solid #1c2638; border-radius:10px;
+    display:flex; flex-direction:column; overflow:hidden;
+    color:#cbd5e1; box-shadow:0 10px 40px rgba(0,0,0,0.95), 0 0 20px rgba(56,189,248,0.1);
+  }
+  .header { height:42px; min-height:42px; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #162235; }
+  .logo { font-size:18px; font-weight:900; font-style:italic; letter-spacing:1.5px; color:#38bdf8; text-shadow:0 0 10px #38bdf8, 0 0 20px rgba(56,189,248,0.6); }
+  .discord-btn { background:#111827; border:1px solid #26354d; color:#dbeafe; padding:4px 10px; border-radius:5px; font-size:11px; cursor:pointer; }
+  .body { display:flex; flex:1; min-height:0; }
+  .sidebar {
+    width:27%; max-width:140px; min-width:98px; border-right:1px solid #162235;
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:6px 4px; overflow-y:auto;
+  }
+  .nav-item {
+    padding:9px 6px; border-radius:6px; font-size:11px; color:#808b9e;
+    margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    cursor:pointer; display:flex; align-items:center; gap:5px;
+  }
+  .nav-item.active { background:#162235; color:#fff; font-weight:700; border-left:2px solid #38bdf8; }
+  .user-info { padding:6px 6px; font-size:10px; line-height:1.45; color:#94a3b8; border-top:1px solid #162235; }
+  .user-info .name { color:#fff; font-weight:700; }
+  .user-info .plat { color:#f43f5e; font-weight:700; }
+  .content { flex:1; display:flex; flex-direction:column; min-width:0; position:relative; }
+  .top-tabs {
+    height:38px; min-height:38px; display:flex; align-items:center;
+    gap:18px; padding:0 14px; border-bottom:1px solid #162235;
+    font-size:12px; color:#808b9e; overflow-x:auto; scrollbar-width:none;
+  }
+  .top-tabs::-webkit-scrollbar { display:none; }
+  .top-tab { height:38px; display:flex; align-items:center; position:relative; white-space:nowrap; cursor:pointer; }
+  .top-tab.active { color:#fff; font-weight:700; }
+  .top-tab.active::after { content:""; position:absolute; bottom:0; left:0; right:0; height:2px; background:#38bdf8; box-shadow:0 0 6px #38bdf8; }
+  .panel { flex:1; padding:10px 12px; overflow-y:auto; position:relative; }
+  .panel::-webkit-scrollbar { width:4px; }
+  .panel::-webkit-scrollbar-thumb { background:#26354d; border-radius:4px; }
+
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:9px 12px; align-items:start; }
+  .grid-cell { min-width:0; }
+  .span-2 { grid-column: 1 / -1; }
+  .option-row { display:flex; align-items:center; gap:8px; font-size:11.5px; color:#cbd5e1; padding:3px 0; cursor:pointer; }
+  .checkbox { width:17px; height:17px; border-radius:4px; border:1.5px solid #3b4659; background:#0e141f; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .option-row.checked .checkbox { background:#fff; border-color:#fff; }
+  .option-row.checked .checkbox::after { content:"✓"; color:#000; font-size:11px; font-weight:900; }
+  .gear-btn { margin-left:2px; font-size:15px; color:#e2e8f0; cursor:pointer; padding:2px; border-radius:4px; flex-shrink:0; }
+
+  .spray-popup {
+    width:100%; max-width:205px; margin:6px 0 4px 0;
+    background:#0d0e12; border:1px solid #232732; border-radius:7px;
+    padding:8px 10px; display:flex; flex-direction:column; gap:8px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.8);
+  }
+  .sub-option-row { display:flex; align-items:center; gap:10px; font-size:12px; color:#cbd5e1; cursor:pointer; white-space:nowrap; }
+  .sub-checkbox { width:21px; height:21px; border-radius:5px; border:1.5px solid #353b48; background:#12141a; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .sub-option-row.checked .sub-checkbox { background:#fff; border-color:#fff; }
+  .sub-option-row.checked .sub-checkbox::after { content:"✓"; color:#000; font-size:13px; font-weight:900; }
+
+  .slider-block { margin:6px 0 10px; }
+  .slider-track { width:100%; height:24px; background:#141b26; border:1px solid #26354d; border-radius:5px; overflow:hidden; position:relative; touch-action:none; cursor:pointer; }
+  .slider-fill { height:100%; background:#fff; width:0%; }
+  .slider-thumb { position:absolute; top:2px; width:8px; height:18px; background:#38bdf8; border-radius:3px; box-shadow:0 0 8px #38bdf8; transform:translateX(-4px); pointer-events:none; }
+  .slider-text { position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:0 10px; font-size:11px; font-weight:700; color:#fff; mix-blend-mode:difference; pointer-events:none; white-space:nowrap; }
+  .tp-btn { width:100%; background:#8b929e; color:#0f172a; border:none; border-radius:6px; padding:13px 14px; font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px; }
+  .tp-btn:active, .tp-btn.active { background:#38bdf8; color:#020617; transform:scale(0.99); }
+  .filter-wrap { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .filter-col { display:flex; flex-direction:column; gap:6px; overflow-y:auto; max-height:60vh; }
+  .aim-row { display:flex; align-items:center; justify-content:space-between; margin:8px 0; font-size:12px; gap:8px; flex-wrap:wrap; }
+  .select-box { background:#111827; border:1px solid #26354d; color:#fff; padding:4px 8px; border-radius:5px; font-size:11.5px; outline:none; }
+  .tracker-search-box { display:flex; align-items:center; gap:8px; background:#0e131d; border:1px solid #1e293b; border-radius:6px; padding:9px 12px; margin-bottom:14px; }
+  .tracker-search-box input { flex:1; background:transparent; border:none; outline:none; color:#e2e8f0; font-size:12.5px; }
+  .tracker-empty { text-align:center; color:#94a3b8; font-size:12.5px; padding:36px 10px; }
+  .tracker-item { display:flex; justify-content:space-between; padding:8px 10px; border-bottom:1px solid #162235; font-size:12px; color:#e2e8f0; }
+
+  .skin-wrap { display:flex; flex-direction:column; height:100%; position:relative; }
+  .skin-top-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:13px; color:#fff; font-weight:600; }
+  .skin-type-btn { background:transparent; border:none; color:#fff; font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:4px; }
+  .skin-dropdown {
+    position:absolute; left:0; right:12px; top:26px; z-index:30;
+    background:#0d0f14; border:1px solid #1e2636; border-radius:6px;
+    max-height:190px; overflow-y:auto; box-shadow:0 12px 30px rgba(0,0,0,0.95);
+    display:none; flex-direction:column;
+  }
+  .skin-dropdown.open { display:flex; }
+  .skin-dropdown::-webkit-scrollbar { width:8px; }
+  .skin-dropdown::-webkit-scrollbar-track { background:#151922; border-radius:4px; }
+  .skin-dropdown::-webkit-scrollbar-thumb { background:#9ca3af; border-radius:4px; }
+  .drop-item { padding:9px 12px; font-size:13px; color:#d1d5db; cursor:pointer; border-bottom:1px solid #131720; }
+  .drop-item:hover, .drop-item.active { background:#1f2430; color:#fff; }
+  .skin-search { display:flex; align-items:center; gap:8px; background:#0d1017; border:1px solid #1e2636; border-radius:6px; padding:8px 10px; margin-bottom:10px; }
+  .skin-search span { color:#64748b; font-size:13px; }
+  .skin-search input { flex:1; background:transparent; border:none; outline:none; color:#e2e8f0; font-size:12px; }
+  .skin-search input::placeholder { color:#64748b; }
+  .skin-scroll-wrap { display:flex; gap:6px; flex:1; min-height:0; }
+  .skin-grid { flex:1; display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; overflow-y:auto; padding-right:2px; max-height:42vh; }
+  .skin-grid::-webkit-scrollbar { width:0; }
+  .skin-card {
+    background:#0c0e12; border:1px solid #171c26; border-radius:6px;
+    padding:4px 4px 6px; text-align:center; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    min-height:96px; transition:0.12s;
+  }
+  .skin-card.selected { border-color:#cbd5e1; box-shadow:0 0 8px rgba(255,255,255,0.35); background:#141a26; }
+  .skin-avatar { width:100%; height:76px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#090b0f; border-radius:4px; }
+  .skin-avatar svg { width:100%; height:100%; display:block; }
+  .skin-name { margin-top:3px; font-size:10px; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .fake-scrollbar { width:8px; padding-top:12px; }
+  .fake-scroll-thumb { width:8px; height:26px; border-radius:4px; background:#333b4a; }
+
+  .fps-box { display:flex; align-items:center; justify-content:space-between; background:#111827; border:1px solid #26354d; border-radius:6px; padding:8px 12px; margin:10px 0 8px; font-size:12px; color:#fff; }
+  .fps-btn { background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; padding:5px 12px; border-radius:5px; font-weight:700; font-size:12px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="menu">
+  <div class="header">
+    <div class="logo">SOM SCRIPT</div>
+    <button class="discord-btn">💬 Discord</button>
+  </div>
+  <div class="body">
+    <div class="sidebar" id="sidebar">
+      <div>
+        <div class="nav-item" data-page="visuals">👁 Visuals</div>
+        <div class="nav-item" data-page="assistance">🎯 Assistance</div>
+        <div class="nav-item" data-page="player">👤 Player</div>
+        <div class="nav-item" data-page="tracker">➤ Tracker</div>
+        <div class="nav-item" data-page="teleport">📍 Teleport</div>
+        <div class="nav-item active" data-page="personalization">⚙ Personalization</div>
+      </div>
+      <div class="user-info">
+        <div class="name">👤 meliodas</div>
+        <div class="plat">👑 Platinum</div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="top-tabs" id="topTabs"></div>
+      <div class="panel" id="panelBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  "visuals|General|Show Spray Tags|popupOpen": true,
+  "spraySetting|Only Sprayable": true,
+  "spraySetting|Only Clash": false,
+  "player|Skin|type": "Custom",
+  "player|Skin|dropOpen": false,
+  "player|Skin|query": "",
+  "player|Skin|selected": "Base Skin",
+  "player|Skin|autoDance": false
+};
+
+const TYPES = [
+  "Model","Custom","Skin","Hat","Glasses","Mask","Bag","Dance","Car",
+  "Weapon","AK-47","M4A1","KTR","MP5","Desert Eagle"
+];
+
+const CATALOG = {
+  "Model": [
+    { name:"Ronin" }, { name:"Sakura" }, { name:"Rebel" },
+    { name:"Blaze" }, { name:"BigHustle" }, { name:"Casey" },
+    { name:"G-Loco" }, { name:"Loco" }, { name:"G-Gangster" },
+    { name:"Abibas" }, { name:"Slav" }, { name:"G-Slav" },
+    { name:"Nerd" }, { name:"Santa" }, { name:"Winter" },
+    { name:"Frozen" }, { name:"Christmas" }, { name:"Red" },
+    { name:"John" }, { name:"Eve" }, { name:"Michael" },
+    { name:"College" }, { name:"Nancy" }, { name:"Carlos" }
+  ],
+  "Custom": [
+    { name:"Base Skin", emptyBox:true },
+    { name:"Moros 212 StateScript", tone:"#991b1b" },
+    { name:"Spiderman", tone:"#1d4ed8" }
+  ],
+  "Skin": [
+    { name:"John" }, { name:"Eve" }, { name:"Michael" },
+    { name:"College" }, { name:"Nancy" }, { name:"Carlos" },
+    { name:"Pimp" }, { name:"Metalhead", emptyBox:true }, { name:"TonyRicci" },
+    { name:"Baby" }, { name:"Rose" }, { name:"Angel" },
+    { name:"Lumberjack" }, { name:"Mason" }, { name:"McWinner" },
+    { name:"Mike" }, { name:"Nick" }, { name:"WhiteCollar" }
+  ],
+  "Desert Eagle": [
+    { name:"Default", w:"pistol" },
+    { name:"Desert Eagle gold", w:"pistol_gold" }
+  ],
+  "MP5": [
+    { name:"Default", w:"smg" },
+    { name:"MP5 Yumi", w:"smg_red" },
+    { name:"MP5 Unit-01", w:"smg_purple" },
+    { name:"MP5 Veins", w:"smg_white" },
+    { name:"MP5 Chalked Steel", w:"smg" }
+  ],
+  "KTR": [
+    { name:"Default", w:"rifle" },
+    { name:"KTR Festive", w:"rifle_green" },
+    { name:"KTR Firestorm", w:"rifle_orange" },
+    { name:"KTR Jungle", w:"rifle_dark" },
+    { name:"KTR Dragon", w:"rifle_pink" },
+    { name:"KTR Oversight", w:"rifle_blue" }
+  ],
+  "M4A1": [
+    { name:"Default", w:"m4" },
+    { name:"M4A1 Starlight", w:"m4_purple" },
+    { name:"M4A1 Scorpio", w:"m4_tan" },
+    { name:"M4A1 Havoc", w:"m4_green" },
+    { name:"M4A1 Candy Cane", w:"m4_red" },
+    { name:"M4A1 Jungle", w:"m4_dark" },
+    { name:"M4A1 Prism", w:"m4_rainbow" }
+  ],
+  "AK-47": [
+    { name:"Default", w:"ak" },
+    { name:"AK-47 Scarlet", w:"ak_red" },
+    { name:"Frostbite", w:"ak_blue" },
+    { name:"AK-47 Zero Eclipse", w:"ak_cyan" },
+    { name:"AK-47 Snow Reaper", w:"ak_white" },
+    { name:"AK-47 Redeemer", w:"ak_pink" },
+    { name:"AK-47 Belladonna", w:"ak_green" },
+    { name:"AK-47 Disorder", w:"ak_mix" },
+    { name:"AK-47 Whitefract", w:"ak_white" }
+  ],
+  "Weapon": [
+    { name:"Default", w:"empty" },
+    { name:"Taser Clan", w:"taser" },
+    { name:"AK-47 Scarlet", w:"ak_red" },
+    { name:"M4A1 Starlight", w:"m4_purple" },
+    { name:"Deagle Gold", w:"pistol_gold" },
+    { name:"Frostbite", w:"ak_blue" },
+    { name:"KTR Festive", w:"rifle_green" },
+    { name:"M4A1 Scorpio", w:"m4_tan" },
+    { name:"MP5 Yumi", w:"smg_red" }
+  ],
+  "Car": [
+    { name:"Agnelli Cestino" }, { name:"Agnelli Cestino old" },
+    { name:"Agnelli Collina" }, { name:"Agnelli Concorrenza" },
+    { name:"Agnelli Eserzio" }, { name:"Agnelli Felis" }
+  ],
+  "Dance": [
+    { name:"Aerobics" }, { name:"Air Kiss" }, { name:"Aloha" },
+    { name:"Bow" }, { name:"Salute" }, { name:"Hug" }
+  ],
+  "Bag": [
+    { name:"Elegant Bag" }, { name:"Serenity" }, { name:"Fishercat" },
+    { name:"Scuffed" }, { name:"Rogue Bag" }, { name:"Camping Bag" }
+  ],
+  "Hat": [{ name:"Default" },{ name:"Cap Black" },{ name:"Cap Red" }],
+  "Glasses": [{ name:"Default" },{ name:"Sunglasses" },{ name:"Shades" }],
+  "Mask": [{ name:"Default" },{ name:"Skull Mask" },{ name:"Hockey Mask" }]
+};
+
+function svgModel() {
+  return `<svg viewBox="0 0 100 105">
+    <defs><radialGradient id="mg" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#4b5563"/><stop offset="100%" stop-color="#11151c"/>
+    </radialGradient></defs>
+    <path d="M14 105 C15 84,32 78,50 78 C68 78,85 84,86 105 Z" fill="#9ca3af" opacity="0.75"/>
+    <rect x="42" y="63" width="16" height="18" rx="5" fill="#1b2029"/>
+    <ellipse cx="50" cy="47" rx="18.5" ry="22.5" fill="url(#mg)"/>
+  </svg>`;
+}
+function svgFullSkin(tone) {
+  const t = tone || "#334155";
+  return `<svg viewBox="0 0 100 130">
+    <path d="M36 42 L12 50 L14 55 L38 49 Z" fill="${t}"/>
+    <path d="M64 42 L88 50 L86 55 L62 49 Z" fill="${t}"/>
+    <rect x="35" y="40" width="30" height="42" rx="3" fill="${t}"/>
+    <rect x="41" y="82" width="8" height="42" fill="#1e293b"/>
+    <rect x="51" y="82" width="8" height="42" fill="#1e293b"/>
+    <ellipse cx="50" cy="27" rx="8.5" ry="10.5" fill="#475569"/>
+  </svg>`;
+}
+function svgWeapon(w) {
+  if (w === "empty") return `<svg viewBox="0 0 100 60"></svg>`;
+  let col = "#6b7280", col2 = "#374151";
+  if (w && w.includes("gold")) { col = "#d97706"; col2 = "#92400e"; }
+  else if (w && w.includes("red")) { col = "#dc2626"; col2 = "#991b1b"; }
+  else if (w && (w.includes("purple") || w.includes("pink"))) { col = "#a855f7"; col2 = "#6b21a8"; }
+  else if (w && (w.includes("blue") || w.includes("cyan"))) { col = "#38bdf8"; col2 = "#1d4ed8"; }
+  else if (w && w.includes("green")) { col = "#22c55e"; col2 = "#15803d"; }
+  else if (w && w.includes("orange")) { col = "#f97316"; col2 = "#9a3412"; }
+  else if (w && w.includes("white")) { col = "#e5e7eb"; col2 = "#9ca3af"; }
+  else if (w && w.includes("tan")) { col = "#b49a67"; col2 = "#78643e"; }
+
+  if (w === "pistol" || w === "pistol_gold") {
+    return `<svg viewBox="0 0 100 70">
+      <rect x="25" y="22" width="48" height="12" rx="2" fill="${col}"/>
+      <path d="M32 34 L44 34 L38 56 L26 56 Z" fill="${col2}"/>
+      <rect x="50" y="34" width="8" height="6" fill="${col2}"/>
+    </svg>`;
+  }
+  if (w === "taser") {
+    return `<svg viewBox="0 0 100 70">
+      <rect x="24" y="24" width="44" height="14" rx="3" fill="${col}"/>
+      <path d="M36 38 L48 38 L42 58 L30 58 Z" fill="${col2}"/>
+      <rect x="68" y="26" width="10" height="4" fill="#ef4444"/>
+    </svg>`;
+  }
+  const stock = w && w.startsWith("m4");
+  return `<svg viewBox="0 0 100 60">
+    <rect x="10" y="24" width="18" height="7" fill="${col2}"/>
+    <rect x="24" y="21" width="46" height="11" rx="2" fill="${col}"/>
+    <path d="M30 32 L42 32 L38 46 L27 46 Z" fill="${col2}"/>
+    <rect x="54" y="32" width="9" height="14" rx="1" fill="${col2}"/>
+    <rect x="70" y="23" width="20" height="5" fill="${col2}"/>
+    ${stock ? `<rect x="76" y="18" width="10" height="4" fill="${col}"/>` : ""}
+  </svg>`;
+}
+function svgCar() {
+  return `<svg viewBox="0 0 100 60">
+    <path d="M12 38 L22 24 L66 24 L82 32 L88 38 Z" fill="#cbd5e1" opacity="0.85"/>
+    <path d="M25 26 L44 26 L44 34 L18 34 Z" fill="#1e293b"/>
+    <path d="M47 26 L65 26 L74 34 L47 34 Z" fill="#1e293b"/>
+    <circle cx="28" cy="40" r="7" fill="#111827"/><circle cx="28" cy="40" r="3" fill="#64748b"/>
+    <circle cx="72" cy="40" r="7" fill="#111827"/><circle cx="72" cy="40" r="3" fill="#64748b"/>
+  </svg>`;
+}
+function svgDance(name) {
+  const icon = name === "Aloha"
+    ? `<path d="M35 20 L65 14 L65 22 L40 27 L40 44 L60 44 L60 52 L32 52 Z" fill="#fff"/><circle cx="45" cy="35" r="6" fill="#0c0e12"/>`
+    : name === "Air Kiss"
+    ? `<path d="M25 30 Q50 10 75 30 Q50 45 25 30 Z" fill="#fff"/><circle cx="68" cy="34" r="10" fill="#fff"/>`
+    : name === "Aerobics"
+    ? `<circle cx="50" cy="16" r="6" fill="#fff"/><path d="M46 24 L54 24 L52 44 L64 56 L58 60 L48 48 L42 60 L36 56 L44 44 Z" fill="#fff"/><path d="M20 18 L44 26 L44 32 L20 24 Z" fill="#fff"/><path d="M80 18 L56 26 L56 32 L80 24 Z" fill="#fff"/>`
+    : `<circle cx="50" cy="18" r="6" fill="#fff"/><path d="M42 26 L58 26 L60 50 L54 50 L50 36 L46 50 L40 50 Z" fill="#fff"/>`;
+  return `<svg viewBox="0 0 100 70">${icon}</svg>`;
+}
+function svgBag() {
+  return `<svg viewBox="0 0 100 90">
+    <path d="M36 22 C36 10,64 10,64 22" stroke="#64748b" stroke-width="5" fill="none"/>
+    <rect x="26" y="24" width="48" height="54" rx="10" fill="#4b5563"/>
+    <rect x="32" y="44" width="36" height="20" rx="5" fill="#1f2937"/>
+    <rect x="34" y="34" width="32" height="8" rx="3" fill="#9ca3af" opacity="0.6"/>
+  </svg>`;
+}
+function cardGraphic(type, item) {
+  if (item.emptyBox) {
+    return `<div style="width:88%;height:86%;border:1px solid #2b3242;border-radius:5px;background:#10141d;"></div>`;
+  }
+  if (type === "Model") return svgModel();
+  if (type === "Custom" || type === "Skin") return svgFullSkin(item.tone);
+  if (type === "Car") return svgCar();
+  if (type === "Dance") return svgDance(item.name);
+  if (type === "Bag") return svgBag();
+  if (["Weapon","AK-47","M4A1","KTR","MP5","Desert Eagle"].includes(type)) return svgWeapon(item.w);
+  return svgFullSkin("#334155");
+}
+
+const data = {
+  visuals: {
+    tabs: {
+      General: {
+        type: "grid",
+        left: ["Enable ESP","Draw Boxes","Draw Name","Player ID","Draw Status","Draw Distance"],
+        right: ["Draw Line","Draw Skeleton","Show Counter","ESP Weapon"],
+        fullWidth: "Show Spray Tags ⚙",
+        spraySettings: ["Only Sprayable","Only Clash"]
+      },
+      Advanced: { type:"sliders", items:[
+        { check:"Activer la limite de distance de l'esp", def:false },
+        { slider:"ESP Radius", value:185, max:300, unit:" m", dep:"Activer la limite de distance de l'esp" },
+        { check:"Enable Spray Distance Limit", def:false },
+        { slider:"Spray Distance", value:100, max:200, unit:" m", dep:"Enable Spray Distance Limit" }
+      ]},
+      Filter: { type:"filter", left:["Draw Mates","Draw Factions","Draw Civilian","Draw Police","Draw Army","Draw Medic","Draw Gang"], right:["Hide Mates","Hide Factions","Hide Civilian","Hide Police","Hide Army","Hide Medic","Hide Gang"] },
+      Preview: { type:"grid", left:["Preview ESP Box","Preview Skeleton"], right:["Show FPS","Background Blur"] }
+    }
+  },
+  assistance: {
+    tabs: {
+      Assistance: { type:"aimbot" },
+      Filter: { type:"filter", left:["Lock Mates","Lock Factions","Lock Civilian","Lock Police"], right:["Don't lock Mates","Don't lock Factions","Don't lock Civilian","Don't lock Police"] }
+    }
+  },
+  player: {
+    tabs: {
+      Player: { type:"grid", left:["Infinite Stamina","Auto Repair","Auto Fish","Auto Heal","Rob Atm"], right:["Anti Afk","Anti Tp","PunchKill","MassKill","Anti Tazer"] },
+      Advanced: { type:"sliders", items:[
+        { check:"Fly Hack", def:false },
+        { slider:"Fly Speed", value:15, max:50, unit:" m/s", dep:"Fly Hack" },
+        { slider:"Car Fly Speed", value:30, max:80, unit:"", dep:"Fly Hack" },
+        { check:"Speed Hack", def:false },
+        { slider:"Speed", value:10, max:30, unit:"", dep:"Speed Hack" },
+        { slider:"Car Speed", value:10, max:30, unit:"", dep:"Speed Hack" },
+        { check:"Modification Joueur", def:false },
+        { check:"Big Head", def:false, depCheck:"Modification Joueur" },
+        { check:"Big Chest", def:false, depCheck:"Modification Joueur" },
+        { check:"Big Body", def:false, depCheck:"Modification Joueur" },
+        { slider:"Scale", value:3, max:5, unit:"x", dep:"Modification Joueur", step:0.1 }
+      ]},
+      World: { type:"grid", left:["Freeze Time","Clear Traffic","No Fog"], right:["Time Scale","Remove Props"] },
+      Skin: { type:"skin" },
+      Tuning: { type:"grid", left:["Engine Power","Handling Grip"], right:["Speed Limit","Drift Mode"] }
+    }
+  },
+  tracker: {
+    tabs: {
+      Player: { type:"tracker", placeholder:"Rechercher joueur ou gang...", empty:"Aucun joueur detecte" },
+      Gang: { type:"tracker", placeholder:"Rechercher joueur ou gang...", empty:"Aucun gang detecte" },
+      Spray: { type:"tracker", placeholder:"Rechercher spray...", empty:"Aucun spray detecte" }
+    }
+  },
+  teleport: {
+    tabs: {
+      NavMarker: { type:"teleport", label:"Teleport to NavMarker" },
+      Events: { type:"teleport", label:"Teleport to Event" },
+      Spray: { type:"teleport", label:"Teleport to Spray" }
+    }
+  },
+  /* KEYBINDS WAA LAGA SAARAY — HALKA KALIYA WAA MENU */
+  personalization: {
+    tabs: {
+      Menu: { type:"menu_fps" }
+    }
+  }
+};
+
+let currentPage = "personalization";
+let currentTabIndex = 0;
+const topTabs = document.getElementById("topTabs");
+const panelBox = document.getElementById("panelBox");
+
+function getVal(page, tab, label, def=false) {
+  const k = page+"|"+tab+"|"+label;
+  if (state[k] === undefined) state[k] = def;
+  return state[k];
+}
+function makeOption(page, tab, label, def=false){
+  const k = page+"|"+tab+"|"+label;
+  const checked = getVal(page, tab, label, def);
+  const row = document.createElement("div");
+  row.className = "option-row" + (checked ? " checked" : "");
+  const hasGear = label.includes("⚙");
+  const cleanLabel = hasGear ? label.replace("⚙","").trim() : label;
+  row.innerHTML = `<div class="checkbox"></div><span>${cleanLabel}</span>`;
+  row.onclick = () => { state[k] = !state[k]; row.classList.toggle("checked", state[k]); };
+  if (hasGear) {
+    const gear = document.createElement("span");
+    gear.className = "gear-btn"; gear.textContent = "⚙";
+    gear.onclick = (e) => {
+      e.stopPropagation();
+      const pk = page+"|"+tab+"|"+cleanLabel+"|popupOpen";
+      state[pk] = !state[pk];
+      renderPanel();
+    };
+    row.appendChild(gear);
+  }
+  return row;
+}
+function makeSubOption(label, def=false){
+  const k = "spraySetting|" + label;
+  if (state[k] === undefined) state[k] = def;
+  const row = document.createElement("div");
+  row.className = "sub-option-row" + (state[k] ? " checked" : "");
+  row.innerHTML = `<div class="sub-checkbox"></div><span>${label}</span>`;
+  row.onclick = () => { state[k] = !state[k]; row.classList.toggle("checked", state[k]); };
+  return row;
+}
+function makeSlider(page, tab, it, onChange=null){
+  const k = page+"|"+tab+"|"+it.slider;
+  if (state[k] === undefined) state[k] = it.value;
+  const min = it.min !== undefined ? it.min : 0;
+  const max = it.max;
+  const blk = document.createElement("div"); blk.className = "slider-block";
+  const tr = document.createElement("div"); tr.className = "slider-track";
+  const fl = document.createElement("div"); fl.className = "slider-fill";
+  const th = document.createElement("div"); th.className = "slider-thumb";
+  const tx = document.createElement("div"); tx.className = "slider-text";
+
+  function draw(pct){
+    pct = Math.max(0.01, Math.min(1, pct));
+    let val = min + pct * (max - min);
+    if (it.step) val = Math.round(val / it.step) * it.step;
+    else val = Math.round(val);
+    state[k] = Number(val.toFixed(it.step && it.step < 1 ? 1 : 0));
+    const widthPct = ((state[k] - min) / (max - min)) * 100;
+    fl.style.width = widthPct + "%";
+    th.style.left = widthPct + "%";
+    tx.innerHTML = `<span>${it.slider}</span><span>${state[k]}${it.unit}</span>`;
+    if (onChange) onChange(state[k]);
+  }
+  draw((state[k] - min) / (max - min));
+
+  function move(clientX){
+    const r = tr.getBoundingClientRect();
+    draw((clientX - r.left) / r.width);
+  }
+  tr.addEventListener("pointerdown", e => { tr.setPointerCapture(e.pointerId); move(e.clientX); });
+  tr.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") move(e.clientX); });
+  tr.appendChild(fl); tr.appendChild(th); tr.appendChild(tx); blk.appendChild(tr);
+  return blk;
+}
+function renderTabs(){
+  const tabs = Object.keys(data[currentPage].tabs);
+  topTabs.innerHTML = "";
+  tabs.forEach((name, i) => {
+    const d = document.createElement("div");
+    d.className = "top-tab" + (i === currentTabIndex ? " active" : "");
+    d.textContent = name;
+    d.onclick = () => { currentTabIndex = i; state["player|Skin|dropOpen"] = false; renderTabs(); };
+    topTabs.appendChild(d);
+  });
+  renderPanel();
+}
+function isParentOn(page, tab, parentLabel, def=false) {
+  return getVal(page, tab, parentLabel, def) === true;
+}
+function getSearchPlaceholder(type) {
+  if (type === "Model") return "Search a model...";
+  if (type === "Skin" || type === "Custom") return "Search a skin...";
+  if (type === "Car") return "Search a vehicle...";
+  if (type === "Dance") return "Search a dance...";
+  if (type === "Bag") return "Search a bag...";
+  if (["Weapon","AK-47","M4A1","KTR","MP5","Desert Eagle"].includes(type)) return "Search a weapon...";
+  return `Search ${type.toLowerCase()}...`;
+}
+
+function renderPanel(){
+  const tabNames = Object.keys(data[currentPage].tabs);
+  const tabName = tabNames[currentTabIndex];
+  const tab = data[currentPage].tabs[tabName];
+  panelBox.innerHTML = "";
+  panelBox.onclick = null;
+
+  if (tab.type === "grid") {
+    const g = document.createElement("div"); g.className = "grid-2";
+    const maxLen = Math.max(tab.left.length, tab.right.length);
+    for (let i = 0; i < maxLen; i++) {
+      const l = tab.left[i], r = tab.right[i];
+      if (l) { const cL = document.createElement("div"); cL.className="grid-cell"; cL.appendChild(makeOption(currentPage,tabName,l)); g.appendChild(cL); }
+      if (r) { const cR = document.createElement("div"); cR.className="grid-cell"; cR.appendChild(makeOption(currentPage,tabName,r)); g.appendChild(cR); }
+    }
+    if (tab.fullWidth) {
+      const fullCell = document.createElement("div"); fullCell.className = "grid-cell span-2";
+      fullCell.appendChild(makeOption(currentPage, tabName, tab.fullWidth));
+      const clean = tab.fullWidth.replace("⚙","").trim();
+      const isOpen = state[currentPage+"|"+tabName+"|"+clean+"|popupOpen"] !== false;
+      if (isOpen && tab.spraySettings) {
+        const pop = document.createElement("div"); pop.className = "spray-popup";
+        tab.spraySettings.forEach(sub => pop.appendChild(makeSubOption(sub, sub === "Only Sprayable")));
+        fullCell.appendChild(pop);
+      }
+      g.appendChild(fullCell);
+    }
+    panelBox.appendChild(g);
+  }
+  else if (tab.type === "sliders") {
+    tab.items.forEach(it => {
+      if (it.check !== undefined) {
+        if (it.depCheck && !isParentOn(currentPage,tabName,it.depCheck,false)) return;
+        const row = makeOption(currentPage,tabName,it.check,it.def);
+        row.onclick = () => { const k=currentPage+"|"+tabName+"|"+it.check; state[k]=!state[k]; renderPanel(); };
+        panelBox.appendChild(row);
+      } else {
+        if (it.dep && !isParentOn(currentPage,tabName,it.dep,false)) return;
+        panelBox.appendChild(makeSlider(currentPage,tabName,it));
+      }
+    });
+  }
+  else if (tab.type === "filter") {
+    const w = document.createElement("div"); w.className="filter-wrap";
+    const l = document.createElement("div"); l.className="filter-col";
+    const r = document.createElement("div"); r.className="filter-col";
+    tab.left.forEach(x => l.appendChild(makeOption(currentPage,tabName,x,true)));
+    tab.right.forEach(x => r.appendChild(makeOption(currentPage,tabName,x,false)));
+    w.appendChild(l); w.appendChild(r); panelBox.appendChild(w);
+  }
+  else if (tab.type === "aimbot") {
+    const enableRow = makeOption(currentPage,tabName,"Enable Aimbot",true);
+    enableRow.onclick = () => { const k=currentPage+"|"+tabName+"|Enable Aimbot"; state[k]=!state[k]; renderPanel(); };
+    panelBox.appendChild(enableRow);
+
+    const row1 = document.createElement("div"); row1.className="aim-row";
+    row1.innerHTML = `<span>Aim Mode</span><select class="select-box"><option>Aimlock</option><option>Silent</option></select>`;
+    row1.appendChild(makeOption(currentPage,tabName,"Show FOV Circle",true));
+    panelBox.appendChild(row1);
+
+    const row2 = document.createElement("div"); row2.className="aim-row";
+    row2.innerHTML = `<span>Aim Target</span><select class="select-box"><option>Head</option><option>Chest</option><option>Neck</option></select>`;
+    row2.appendChild(makeOption(currentPage,tabName,"Aim Indicator",false));
+    panelBox.appendChild(row2);
+
+    const distCheck = "Enable Aim Distance Limit";
+    const distRow = makeOption(currentPage,tabName,distCheck,false);
+    distRow.onclick = () => { const k=currentPage+"|"+tabName+"|"+distCheck; state[k]=!state[k]; renderPanel(); };
+    panelBox.appendChild(distRow);
+
+    if (getVal(currentPage,tabName,distCheck,false)) {
+      panelBox.appendChild(makeSlider(currentPage,tabName,{ slider:"Aim Range", value:150, min:0, max:500, unit:" m" }));
+    }
+
+    const g = document.createElement("div"); g.className="grid-2";
+    g.appendChild(makeSlider(currentPage,tabName,{ slider:"Smoothness", value:0.33, min:0, max:1, unit:"", step:0.01 }));
+    g.appendChild(makeSlider(currentPage,tabName,{ slider:"FOV", value:400, min:0, max:800, unit:"" }));
+    panelBox.appendChild(g);
+    panelBox.appendChild(makeOption(currentPage,tabName,"Visibility Check",false));
+  }
+  else if (tab.type === "tracker") {
+    const box = document.createElement("div"); box.className="tracker-search-box";
+    box.innerHTML = `<span>🔍</span><input type="text" id="trackerInput" placeholder="${tab.placeholder}">`;
+    panelBox.appendChild(box);
+    const resultBox = document.createElement("div");
+    resultBox.innerHTML = `<div class="tracker-empty">${tab.empty}</div>`;
+    panelBox.appendChild(resultBox);
+    const input = box.querySelector("#trackerInput");
+    const mockData = {
+      Player: ["meliodas • ID 1042 • 12m","AbdiRaxman • ID 8821 • 45m","Shadow • ID 3309 • 120m"],
+      Gang: ["WestSide • Members: 14","Bloods • Members: 22","Vagos • Members: 9"],
+      Spray: ["Spray #102 • 35m","Spray #204 • 80m","Territory Spray • 150m"]
+    };
+    input.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      if (!q) { resultBox.innerHTML = `<div class="tracker-empty">${tab.empty}</div>`; return; }
+      const filtered = mockData[tabName].filter(x => x.toLowerCase().includes(q));
+      resultBox.innerHTML = filtered.length
+        ? filtered.map(item => `<div class="tracker-item"><span>${item}</span><span>⚡</span></div>`).join("")
+        : `<div class="tracker-empty">${tab.empty}</div>`;
+    });
+  }
+  else if (tab.type === "teleport") {
+    const btn = document.createElement("button");
+    btn.className = "tp-btn";
+    btn.innerHTML = `<span>📍</span><span>${tab.label}</span>`;
+    btn.onclick = () => {
+      btn.classList.add("active");
+      btn.innerHTML = `<span>✓</span><span>Teleported</span>`;
+      setTimeout(() => {
+        btn.classList.remove("active");
+        btn.innerHTML = `<span>📍</span><span>${tab.label}</span>`;
+      }, 900);
+    };
+    panelBox.appendChild(btn);
+  }
+  else if (tab.type === "menu_fps") {
+    const g = document.createElement("div"); g.className="grid-2";
+    ["Dark Theme","Compact Mode","Blur Effect","Opacity Slider","Show FPS"].forEach(l => {
+      g.appendChild(makeOption(currentPage,tabName,l,l==="Show FPS"));
+    });
+    panelBox.appendChild(g);
+    const fpsKey = currentPage+"|"+tabName+"|FPS";
+    if (state[fpsKey] === undefined) state[fpsKey] = 60;
+    const fpsBox = document.createElement("div"); fpsBox.className="fps-box";
+    const fpsBtn = document.createElement("button"); fpsBtn.className="fps-btn";
+    fpsBtn.textContent = `${state[fpsKey]} FPS`;
+    fpsBox.innerHTML = `<span>FPS Limit (30 - 120)</span>`;
+    fpsBox.appendChild(fpsBtn); panelBox.appendChild(fpsBox);
+    const presets = [30,60,90,120];
+    fpsBtn.onclick = () => {
+      const cur = Number(state[fpsKey]);
+      const next = presets.find(v => v > cur) || presets[0];
+      state[fpsKey] = next; fpsBtn.textContent = `${next} FPS`; renderPanel();
+    };
+    panelBox.appendChild(makeSlider(currentPage,tabName,{ slider:"FPS", value:state[fpsKey], min:30, max:120, unit:" FPS" }, (v) => { fpsBtn.textContent = `${v} FPS`; }));
+  }
+  else if (tab.type === "skin") {
+    const typeKey = "player|Skin|type";
+    const queryKey = "player|Skin|query";
+    const selKey = "player|Skin|selected";
+    const dropKey = "player|Skin|dropOpen";
+
+    const wrap = document.createElement("div"); wrap.className = "skin-wrap";
+    const topRow = document.createElement("div"); topRow.className = "skin-top-row";
+    topRow.innerHTML = `<span>Type</span><button class="skin-type-btn" id="typeBtn">${state[typeKey]} ▾</button>`;
+    wrap.appendChild(topRow);
+
+    const drop = document.createElement("div");
+    drop.className = "skin-dropdown" + (state[dropKey] ? " open" : "");
+    TYPES.forEach(t => {
+      const item = document.createElement("div");
+      item.className = "drop-item" + (state[typeKey] === t ? " active" : "");
+      item.textContent = t;
+      item.onclick = (e) => {
+        e.stopPropagation();
+        state[typeKey] = t;
+        state[queryKey] = "";
+        state[dropKey] = false;
+        const list = CATALOG[t] || [];
+        state[selKey] = list.length ? list[0].name : "";
+        renderPanel();
+      };
+      drop.appendChild(item);
+    });
+    wrap.appendChild(drop);
+
+    topRow.querySelector("#typeBtn").onclick = (e) => {
+      e.stopPropagation();
+      state[dropKey] = !state[dropKey];
+      renderPanel();
+    };
+
+    const searchBox = document.createElement("div"); searchBox.className = "skin-search";
+    searchBox.innerHTML = `<span>🔍</span><input type="text" id="skinSearch" placeholder="${getSearchPlaceholder(state[typeKey])}" value="${state[queryKey]}">`;
+    wrap.appendChild(searchBox);
+
+    if (state[typeKey] === "Dance") {
+      const autoRow = document.createElement("div");
+      autoRow.style.marginBottom = "8px";
+      const chk = document.createElement("div");
+      chk.className = "option-row" + (state["player|Skin|autoDance"] ? " checked" : "");
+      chk.innerHTML = `<div class="checkbox"></div><span>AutoDance</span>`;
+      chk.onclick = () => {
+        state["player|Skin|autoDance"] = !state["player|Skin|autoDance"];
+        chk.classList.toggle("checked", state["player|Skin|autoDance"]);
+      };
+      autoRow.appendChild(chk);
+      wrap.appendChild(autoRow);
+    }
+
+    const scrollWrap = document.createElement("div"); scrollWrap.className = "skin-scroll-wrap";
+    const grid = document.createElement("div"); grid.className = "skin-grid";
+    const source = CATALOG[state[typeKey]] || [];
+
+    function drawGrid(q) {
+      grid.innerHTML = "";
+      const list = source.filter(i => i.name.toLowerCase().includes(q.trim().toLowerCase()));
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#64748b;font-size:11px;padding:20px;">No results found</div>`;
+        return;
+      }
+      list.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "skin-card" + (state[selKey] === item.name ? " selected" : "");
+        card.innerHTML = `<div class="skin-avatar">${cardGraphic(state[typeKey], item)}</div><div class="skin-name">${item.name}</div>`;
+        card.onclick = () => { state[selKey] = item.name; drawGrid(state[queryKey]); };
+        grid.appendChild(card);
+      });
+    }
+    drawGrid(state[queryKey]);
+
+    const fakeBar = document.createElement("div"); fakeBar.className = "fake-scrollbar";
+    fakeBar.innerHTML = `<div class="fake-scroll-thumb"></div>`;
+
+    scrollWrap.appendChild(grid);
+    scrollWrap.appendChild(fakeBar);
+    wrap.appendChild(scrollWrap);
+    panelBox.appendChild(wrap);
+
+    const inp = searchBox.querySelector("#skinSearch");
+    inp.addEventListener("input", e => { state[queryKey] = e.target.value; drawGrid(state[queryKey]); });
+
+    panelBox.onclick = () => { if (state[dropKey]) { state[dropKey] = false; renderPanel(); } };
+    drop.onclick = (e) => e.stopPropagation();
+  }
+}
+
+document.querySelectorAll(".nav-item").forEach(el => {
+  el.onclick = () => {
+    currentPage = el.dataset.page;
+    currentTabIndex = currentPage === "player" ? 3 : 0;
+    state["player|Skin|dropOpen"] = false;
+    document.querySelectorAll(".nav-item").forEach(x => x.classList.toggle("active", x === el));
+    renderTabs();
+  };
+});
+
+renderTabs();
+</script>
+</body>
+</html>
